@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔌 energieleser – Zähler-Kompatibilität Check</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 1.8em;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 0.95em;
+            opacity: 0.9;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            max-height: 400px;
+            background: #f9f9f9;
+        }
+
+        .message {
+            display: flex;
+            margin-bottom: 8px;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.bot {
+            justify-content: flex-start;
+        }
+
+        .message-bubble {
+            max-width: 85%;
+            padding: 14px 16px;
+            border-radius: 14px;
+            word-wrap: break-word;
+            line-height: 1.5;
+            font-size: 0.95em;
+        }
+
+        .user .message-bubble {
+            background: #667eea;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .bot .message-bubble {
+            background: white;
+            color: #333;
+            border: 1px solid #e0e0e0;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-bubble.success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message-bubble.error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+            border: 1px solid #f5c6cb;
+        }
+
+        .message-bubble.warning {
+            background: #fff3cd;
+            color: #856404;
+            border-left: 4px solid #ffc107;
+            border: 1px solid #ffeeba;
+        }
+
+        .message-bubble.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border-left: 4px solid #17a2b8;
+            border: 1px solid #bee5eb;
+        }
+
+        .input-area {
+            padding: 24px;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 12px;
+        }
+
+        select, input[type="text"], input[type="file"] {
+            padding: 12px 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 0.95em;
+            transition: border-color 0.2s;
+        }
+
+        select:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        select {
+            flex: 1;
+            background: white;
+            cursor: pointer;
+        }
+
+        input[type="text"] {
+            flex: 1;
+        }
+
+        input[type="file"] {
+            flex: 1;
+            padding: 10px 12px;
+            cursor: pointer;
+        }
+
+        button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95em;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .helper-text {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 6px;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-details {
+            margin-top: 8px;
+            font-size: 0.85em;
+            opacity: 0.85;
+        }
+
+        .result-details strong {
+            display: block;
+            margin-top: 6px;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .header h1 {
+                font-size: 1.4em;
+            }
+
+            .chat-messages {
+                max-height: 350px;
+                padding: 16px;
+            }
+
+            .message-bubble {
+                max-width: 90%;
+            }
+
+            .input-area {
+                padding: 16px;
+                gap: 12px;
+            }
+
+            .input-row {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            select, input[type="text"], input[type="file"] {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🔌 Zähler-Kompatibilität</h1>
+        <p>Prüfe schnell, ob dein Zähler mit unseren Lesegeräten kompatibel ist</p>
+    </div>
+
+    <div class="chat-messages" id="chatMessages"></div>
+
+    <div class="input-area">
+        <div class="input-row">
+            <select id="productType" title="Produkttyp wählen">
+                <option value="">-- Produkt wählen --</option>
+                <option value="stromleser">⚡ Stromleser</option>
+                <option value="gasleser">🔥 Gasleser</option>
+                <option value="waermeleser">🔥 Wärmeleser</option>
+                <option value="wasserleser">💧 Wasserleser</option>
+            </select>
+        </div>
+
+        <div class="input-row">
+            <input type="text" id="manufacturerInput" placeholder="Hersteller (optional, z.B. Apator)">
+            <input type="text" id="modelInput" placeholder="Modell (optional, z.B. MT 631)">
+        </div>
+
+        <div class="input-row">
+            <input type="file" id="meterImage" accept="image/*" title="Zählerfoto hochladen">
+            <button onclick="checkCompatibility()" id="submitBtn">Prüfen</button>
+        </div>
+
+        <div class="helper-text">
+            💡 <strong>Tipp:</strong> Gib Hersteller/Modell ein für schnellen Abgleich. Oder lade ein Foto des Zählers hoch.
+        </div>
+    </div>
+</div>
+
+<script>
+const chatMessages = document.getElementById('chatMessages');
+const productSelect = document.getElementById('productType');
+const manufacturerInput = document.getElementById('manufacturerInput');
+const modelInput = document.getElementById('modelInput');
+const submitBtn = document.getElementById('submitBtn');
+
+function addMessage(text, type = 'bot', classes = '', detailedContent = null) {
+    const msgDiv = document.createElement('div');
+    msgDiv.className = `message ${type}`;
+    const bubble = document.createElement('div');
+    bubble.className = `message-bubble ${classes}`;
+    bubble.innerHTML = escapeHtml(text);
+
+    if (detailedContent) {
+        const details = document.createElement('div');
+        details.className = 'result-details';
+        details.innerHTML = detailedContent;
+        bubble.appendChild(details);
+    }
+
+    msgDiv.appendChild(bubble);
+    chatMessages.appendChild(msgDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function escapeHtml(text) {
+    const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    };
+    return text.replace(/[&<>"']/g, m => map[m]);
+}
+
+function init() {
+    addMessage('👋 Hallo! Wähle ein Produkt und gib optional Hersteller/Modell ein oder lade ein Foto hoch.', 'bot', 'info');
+}
+
+async function checkCompatibility() {
+    const productType = productSelect.value;
+    const image = document.getElementById('meterImage').files[0];
+    const manufacturer = manufacturerInput.value.trim();
+    const model = modelInput.value.trim();
+
+    if (!productType) {
+        addMessage('⚠️ Bitte wähle zuerst ein Produkt aus.', 'bot', 'warning');
+        return;
+    }
+
+    if (!manufacturer && !model && !image) {
+        addMessage('⚠️ Bitte gib Hersteller/Modell ein oder lade ein Foto hoch.', 'bot', 'warning');
+        return;
+    }
+
+    let userMsg = `Prüfe: ${productType}`;
+    if (manufacturer || model) userMsg += ` | ${manufacturer} ${model}`;
+    addMessage(userMsg, 'user');
+
+    addMessage('⏳ Analysiere...', 'bot', 'info');
+    submitBtn.disabled = true;
+
+    try {
+        const formData = new FormData();
+        formData.append('product_type', productType);
+        if (image) formData.append('image', image);
+        if (manufacturer) formData.append('manufacturer', manufacturer);
+        if (model) formData.append('model', model);
+
+        const res = await fetch('/check', { method: 'POST', body: formData });
+        
+        // Remove last "Analysiere..." message
+        const lastMsg = chatMessages.lastChild;
+        if (lastMsg) chatMessages.removeChild(lastMsg);
+
+        if (!res.ok) {
+            addMessage('❌ Fehler beim Serveraufruf. Bitte versuche es später erneut.', 'bot', 'error');
+            submitBtn.disabled = false;
+            return;
+        }
+
+        const data = await res.json();
+
+        // Format result message
+        let resultClass = 'info';
+        let icon = '❓';
+
+        if (data.compatible === true) {
+            resultClass = 'success';
+            icon = '✅';
+        } else if (data.compatible === false) {
+            resultClass = 'error';
+            icon = '❌';
+        } else if (data.compatible === null) {
+            resultClass = 'warning';
+            icon = '⚠️';
+        }
+
+        let resultText = `${icon} ${data.reason || 'Kompatibilität konnte nicht bestimmt werden'}`;
+
+        // Build detailed content
+        let detailed = '';
+        if (data.mounting_tip && data.mounting_tip !== 'Keiner') {
+            detailed += `<strong>💡 Montage:</strong> ${escapeHtml(data.mounting_tip)}<br>`;
+        }
+        if (data.confidence) {
+            const confLabel = { 'high': 'Sehr sicher', 'medium': 'Mittel', 'low': 'Unsicher' }[data.confidence] || data.confidence;
+            detailed += `<strong>📊 Genauigkeit:</strong> ${confLabel}<br>`;
+        }
+        if (data.user_action === 'contact_support') {
+            detailed += `<strong>📞 Nächster Schritt:</strong> Kontaktiere unseren Support für mehr Informationen.`;
+        } else if (data.user_action === 'ask_user') {
+            detailed += `<strong>❓ Zur Klärung:</strong> ${escapeHtml(data.message || 'Bitte prüfe die Angaben nochmal.')}<br>`;
+            detailed += `<strong>📞 Oder kontaktiere:</strong> support@energieleser.de`;
+        }
+
+        addMessage(resultText, 'bot', resultClass, detailed ? detailed : null);
+
+        // Clear inputs
+        document.getElementById('meterImage').value = '';
+        manufacturerInput.value = '';
+        modelInput.value = '';
+        productSelect.value = '';
+
+    } catch (err) {
+        console.error(err);
+        addMessage('❌ Verbindungsfehler. Bitte versuche es später erneut.', 'bot', 'error');
+    } finally {
+        submitBtn.disabled = false;
+    }
+}
+
+// Init on load
+window.addEventListener('load', init);
+
+// Enter-Taste zum Senden
+document.getElementById('meterImage').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') checkCompatibility();
+});
+</script>
+
+</body>
+</html>
